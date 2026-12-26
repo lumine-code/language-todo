@@ -1,5 +1,10 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const inspect = async (editor) => {
-  const result = await editor.analyzeSyntax(require.resolve("./helpers/syntax-tree"), "inspect");
+  const result = await editor.analyzeSyntax(
+    require.resolve("../../spec/helpers/syntax-tree"),
+    "inspect",
+  );
   await editor.getBuffer().getLanguageMode().refresh?.();
   return result;
 };
@@ -13,8 +18,8 @@ describe("TODO grammar", () => {
   });
 
   it("parses the grammar", () => {
-    expect(grammar).toBeTruthy();
-    expect(grammar.scopeName).toBe("text.todo");
+    assert.ok(grammar);
+    assert.equal(grammar.scopeName, "text.todo");
   });
 
   it("recognizes TODO markers only at word boundaries", async () => {
@@ -25,19 +30,22 @@ describe("TODO grammar", () => {
     const languageMode = editor.getBuffer().languageMode;
     await languageMode.ready;
     let root = await inspect(editor);
-    expect(root.type).toBe("program");
-    expect(root.namedChildren.map((node) => node.type)).toEqual(["todo"]);
-    expect(root.namedChildren[0].namedChildren.map((node) => node.type)).toEqual([
-      "todo_token",
-      "todo_body",
-    ]);
-    expect(root.hasError).toBe(false);
+    assert.equal(root.type, "program");
+    assert.deepEqual(
+      root.namedChildren.map((node) => node.type),
+      ["todo"],
+    );
+    assert.deepEqual(
+      root.namedChildren[0].namedChildren.map((node) => node.type),
+      ["todo_token", "todo_body"],
+    );
+    assert.equal(root.hasError, false);
 
     editor.setText("xTODO");
     await languageMode.atTransactionEnd();
     root = await inspect(editor);
-    expect(root.type).toBe("program");
-    expect(root.namedChildren).toEqual([]);
+    assert.equal(root.type, "program");
+    assert.deepEqual(root.namedChildren, []);
   });
 
   it("rejects marker suffixes and updates the capture when a word boundary changes", async () => {
@@ -49,10 +57,16 @@ describe("TODO grammar", () => {
     const languageMode = editor.getBuffer().languageMode;
     await languageMode.ready;
     let root = await inspect(editor);
-    expect(root.hasError).toBe(false);
-    expect(root.namedChildren.map((node) => node.text)).toEqual(["TODO valid"]);
-    expect(editor.scopeDescriptorForBufferPosition([1, 2]).getScopesArray()).not.toContain(
-      "storage.type.class.todo",
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.namedChildren.map((node) => node.text),
+      ["TODO valid"],
+    );
+    assert.ok(
+      !editor
+        .scopeDescriptorForBufferPosition([1, 2])
+        .getScopesArray()
+        .includes("storage.type.class.todo"),
     );
 
     editor.getBuffer().setTextInRange(
@@ -64,9 +78,15 @@ describe("TODO grammar", () => {
     );
     await languageMode.atTransactionEnd();
     root = await inspect(editor);
-    expect(root.namedChildren.map((node) => node.text)).toEqual(["TODO valid", "TODO invalid"]);
-    expect(editor.scopeDescriptorForBufferPosition([1, 2]).getScopesArray()).toContain(
-      "storage.type.class.todo",
+    assert.deepEqual(
+      root.namedChildren.map((node) => node.text),
+      ["TODO valid", "TODO invalid"],
+    );
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 2])
+        .getScopesArray()
+        .includes("storage.type.class.todo"),
     );
   });
 
@@ -76,7 +96,10 @@ describe("TODO grammar", () => {
     editor.setText("TODO a\0b\r\nFIXME\r\n");
     await editor.getBuffer().languageMode.ready;
     const root = await inspect(editor);
-    expect(root.hasError).toBe(false);
-    expect(root.namedChildren.map((node) => node.text)).toEqual(["TODO a\0b", "FIXME"]);
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.namedChildren.map((node) => node.text),
+      ["TODO a\0b", "FIXME"],
+    );
   });
 });

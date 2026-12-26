@@ -1,12 +1,14 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("TODO injection service", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-todo");
   });
 
-  it("returns one disposable that owns every registered node type", () => {
+  it("returns one disposable that owns every registered node type", (t) => {
     const registrations = [];
-    spyOn(lumine.grammars, "addInjectionPoint").and.callFake(() => {
-      const registration = { dispose: jasmine.createSpy("dispose") };
+    t.mock.method(lumine.grammars, "addInjectionPoint", () => {
+      const registration = { dispose: t.mock.fn() };
       registrations.push(registration);
       return registration;
     });
@@ -18,15 +20,15 @@ describe("TODO injection service", () => {
       types: ["comment", "string"],
     });
 
-    expect(registrations.length).toBe(2);
+    assert.equal(registrations.length, 2);
     disposable.dispose();
-    expect(registrations[0].dispose).toHaveBeenCalled();
-    expect(registrations[1].dispose).toHaveBeenCalled();
+    assert.ok(registrations[0].dispose.mock.callCount() > 0);
+    assert.ok(registrations[1].dispose.mock.callCount() > 0);
   });
 
-  it("preserves bounded annotation eligibility and declarative overrides", () => {
+  it("preserves bounded annotation eligibility and declarative overrides", (t) => {
     const points = [];
-    spyOn(lumine.grammars, "addInjectionPoint").and.callFake((_scope, point) => {
+    t.mock.method(lumine.grammars, "addInjectionPoint", (_scope, point) => {
       points.push(point);
       return { dispose() {} };
     });
@@ -35,17 +37,17 @@ describe("TODO injection service", () => {
       .mainModule.provideTodoInjection();
     const ordinary = { text: "an ordinary comment" };
     for (const text of ["TODO: finish", "NOTE: example", "WARNING: check"]) {
-      expect(service.testText(text)).toBe(true);
-      expect(service.testText(text)).toBe(true);
+      assert.equal(service.testText(text), true);
+      assert.equal(service.testText(text), true);
     }
     for (const text of [ordinary.text, "todo: lowercase", "TODOS are prose", "NOTED"])
-      expect(service.testText(text)).toBe(false);
+      assert.equal(service.testText(text), false);
 
     service.addInjectionPoint("source.test", { types: "comment" });
     service.addInjectionPoint("source.test", { types: "comment", language: "todo" });
     service.addInjectionPoint("source.test", { types: "comment", language: null });
-    expect(points[0].language(ordinary)).toBeUndefined();
-    expect(points[1].language(ordinary)).toBe("todo");
-    expect(points[2].language({ text: "TODO" })).toBeNull();
+    assert.equal(points[0].language(ordinary), undefined);
+    assert.equal(points[1].language(ordinary), "todo");
+    assert.equal(points[2].language({ text: "TODO" }), null);
   });
 });

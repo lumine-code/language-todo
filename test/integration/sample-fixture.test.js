@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 // TODO is an injection-only grammar, so it owns no file type. Assigning it
@@ -9,7 +11,7 @@ describe("TODO sample fixture", () => {
 
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-todo");
-    editor = await lumine.workspace.open(path.join(__dirname, "fixtures", "sample.txt"));
+    editor = await lumine.workspace.open(path.join(__dirname, "../../spec/fixtures", "sample.txt"));
     editor.setGrammar(lumine.grammars.grammarForScopeName("text.todo"));
     await editor.getBuffer().getLanguageMode().ready;
     await editor.getBuffer().getLanguageMode().atTransactionEnd();
@@ -18,12 +20,12 @@ describe("TODO sample fixture", () => {
 
   function scopesAtStartOf(text) {
     const row = editor.getBuffer().getLines().indexOf(text);
-    expect(row).toBeGreaterThan(-1);
+    assert.ok(row > -1);
     return editor.scopeDescriptorForBufferPosition([row, 0]).getScopesArray();
   }
 
   it("parses under the TODO injection grammar", () => {
-    expect(editor.getGrammar().scopeName).toBe("text.todo");
+    assert.equal(editor.getGrammar().scopeName, "text.todo");
   });
 
   it("scopes every marker it recognizes", () => {
@@ -47,13 +49,13 @@ describe("TODO sample fixture", () => {
     ];
 
     for (const marker of markers) {
-      expect(scopesAtStartOf(marker)).toContain("storage.type.class.todo");
+      assert.ok(scopesAtStartOf(marker).includes("storage.type.class.todo"));
     }
   });
 
   it("does not match inside a longer word", () => {
     for (const notAMarker of ["xTODO", "TODOs", "NOTEBOOK", "subTODO"]) {
-      expect(scopesAtStartOf(notAMarker)).not.toContain("storage.type.class.todo");
+      assert.ok(!scopesAtStartOf(notAMarker).includes("storage.type.class.todo"));
     }
   });
 });
